@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Move</title>
+<style>
+:root{--bg:#0d3b36;--card:#15524b;--ink:#f6fff8;--mute:#b5d6cc;--go:#ffd23f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,-apple-system,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 32px) 24px calc(env(safe-area-inset-bottom,0px) + 40px)}
+h1{font-size:54px;line-height:1;margin:0 0 8px}
+p{color:var(--mute)}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:0;border-radius:16px;padding:16px;width:100%;margin-top:12px}
+button.main{background:var(--go);color:#0d3b36;font-size:20px}
+.lang{display:flex;gap:8px;justify-content:flex-end}
+.lang button{width:auto;padding:8px 14px;margin:0 0 16px}
+.lang .on,.pick .on{outline:3px solid var(--go)}
+.pick button{text-align:left}
+#view{position:relative;border-radius:20px;overflow:hidden;background:#000;margin:12px auto;width:fit-content;max-width:100%}
+video,canvas{display:block;transform:scaleX(-1)}
+video{max-width:100%;max-height:56vh}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#count{font-size:96px;font-weight:800;text-align:center;line-height:1;color:var(--go)}
+#tip{text-align:center;font-size:20px;min-height:58px;color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="lang"><button data-l="en">English</button><button data-l="es">Español</button></div>
+<section id="home">
+  <h1>Move</h1>
+  <p data-t="intro"></p>
+  <div class="pick"></div>
+  <button class="main" id="start" data-t="start"></button>
+  <p data-t="setup"></p>
+  <p id="err" role="alert"></p>
+</section>
+<section id="play" hidden>
+  <h2 id="name"></h2>
+  <div id="view"><video playsinline muted></video><canvas></canvas></div>
+  <div id="count">0</div>
+  <p id="tip" aria-live="polite"></p>
+  <button id="skip" data-t="skip"></button>
+  <button id="stop" data-t="stop"></button>
+</section>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id),video=document.querySelector('video'),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+const T={
+en:{intro:'Your iPhone camera counts your exercises. 8 of each.',start:'Start',setup:'Lean the phone upright, 2 to 3 metres away, in a well lit room. Your whole body must be visible. The video stays on your phone. Stop if anything hurts or you feel dizzy.',skip:'Skip',stop:'Stop',loading:'Loading the body tracker…',frame:'Step back so I can see your whole body',squats:'Squats',arms:'Arm raises',balance:'One-leg balance',sdown:'Go down',sup:'Stand up',aup:'Both hands above your head',adown:'Arms down',lift:'Lift one foot and hold',other:'Now lift the other foot',hold:'Hold it',done:'Done! Well done.',none:'Choose at least one activity.',fail:'Could not start. Allow the camera, check your internet and open this page in Safari over https.',time:'seconds'},
+es:{intro:'La cámara del iPhone cuenta tus ejercicios. 8 de cada uno.',start:'Empezar',setup:'Apoya el móvil en vertical, a 2 o 3 metros, en una habitación con luz. Debe verse todo tu cuerpo. El vídeo no sale de tu móvil. Para si algo te duele o te mareas.',skip:'Saltar',stop:'Parar',loading:'Cargando el detector…',frame:'Aléjate para que vea todo tu cuerpo',squats:'Sentadillas',arms:'Elevación de brazos',balance:'Equilibrio a una pierna',sdown:'Baja',sup:'Sube',aup:'Las dos manos sobre la cabeza',adown:'Baja los brazos',lift:'Levanta un pie y aguanta',other:'Ahora levanta el otro pie',hold:'Aguanta',done:'¡Hecho! Muy bien.',none:'Elige al menos una actividad.',fail:'No se pudo empezar. Permite la cámara, revisa internet y abre la página en Safari con https.',time:'segundos'}};
+let lang=navigator.language.startsWith('es')?'es':'en';
+const t=k=>T[lang][k],GOAL=8,chosen=new Set(['squats','arms','balance']);
+let model,stream,queue=[],ex,n,state,running=false,began,said,lock;
+
+function draw(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+  document.querySelector('.pick').innerHTML=['squats','arms','balance'].map(k=>`<button data-k="${k}" class="${chosen.has(k)?'on':''}" aria-pressed="${chosen.has(k)}">${chosen.has(k)?'✓ ':''}${t(k)}</button>`).join('');
+}
+document.querySelector('.lang').onclick=e=>{const l=e.target.dataset.l;if(l){lang=l;draw()}};
+document.querySelector('.pick').onclick=e=>{const k=e.target.dataset.k;if(k){chosen.has(k)?chosen.delete(k):chosen.add(k);draw()}};
+
+function say(text,cut){
+  if(!window.speechSynthesis)return;
+  if(cut)speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang==='es'?'es-ES':'en-GB';speechSynthesis.speak(u);
+}
+function tip(k){$('tip').textContent=t(k);if(k!==said&&k!=='hold'){said=k;say(t(k))}}
+function count(v){if(v!==n){n=v;$('count').textContent=n;if(n)say(String(n),true)}}
+
+async function load(){
+  if(model)return;
+  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const v=await import(base+'/vision_bundle.mjs');
+  const files=await v.FilesetResolver.forVisionTasks(base+'/wasm');
+  model=await v.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});
+}
+
+function next(){
+  ex=queue.shift();
+  if(!ex){const secs=Math.round((Date.now()-began)/1000);quit();$('err').textContent=`${t('done')} ${secs} ${t('time')}.`;say(t('done'));return}
+  n=0;state={};said='';$('count').textContent=0;$('name').textContent=t(ex);$('tip').textContent='';say(t(ex));
+}
+
+/* knee angle in degrees */
+function angle(a,b,c){
+  const u=[a.x-b.x,a.y-b.y,a.z-b.z],v=[c.x-b.x,c.y-b.y,c.z-b.z];
+  return Math.acos((u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/(Math.hypot(...u)*Math.hypot(...v)))*180/Math.PI;
+}
+const seen=(p,ids)=>ids.every(i=>p[i].visibility>.5&&p[i].y>0&&p[i].y<1);
+
+const check={
+  squats(p,w,now){
+    if(!seen(p,[11,12])||!(seen(p,[23,25,27])||seen(p,[24,26,28])))return tip('frame');
+    const left=p[25].visibility>=p[26].visibility;
+    const a=left?angle(w[23],w[25],w[27]):angle(w[24],w[26],w[28]);
+    if(!state.down&&a>160)state.ready=true;
+    if(state.ready&&a<110)state.down=true;
+    if(state.down&&a>160){state.down=false;count(n+1)}
+    tip(state.down?'sup':'sdown');
+  },
+  arms(p){
+    if(!seen(p,[0,11,12]))return tip('frame');
+    const up=seen(p,[15,16])&&p[15].y<p[0].y&&p[16].y<p[0].y;
+    const down=p[15].y>p[11].y+.1&&p[16].y>p[12].y+.1;
+    if(down){if(state.up){state.up=false;count(n+1)}state.ready=true}
+    if(up&&state.ready)state.up=true;
+    tip(state.up?'adown':'aup');
+  },
+  balance(p,w,now){
+    const dt=state.last?Math.min(now-state.last,200):0;state.last=now;
+    if(!seen(p,[23,24,27,28]))return tip('frame');
+    const leg=(p[27].y+p[28].y)/2-(p[23].y+p[24].y)/2;
+    const diff=(p[27].y-p[28].y)/leg;
+    const foot=diff<-.15?'L':diff>.15?'R':null;
+    if(!foot||foot===state.first){state.ms=0;count(0);return tip(state.first?'other':'lift')}
+    state.ms=(state.ms||0)+dt;
+    count(Math.min(GOAL,Math.floor(state.ms/1000)));
+    tip('hold');
+    if(n>=GOAL&&!state.first){state.first=foot;state.ms=0;n=0}
+  }
+};
+
+function skeleton(p){
+  g.clearRect(0,0,canvas.width,canvas.height);
+  if(!p)return;
+  g.strokeStyle='#ffd23f';g.lineWidth=canvas.width/90;g.lineCap='round';
+  for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]]){
+    if(p[a].visibility<.5||p[b].visibility<.5)continue;
+    g.beginPath();g.moveTo(p[a].x*canvas.width,p[a].y*canvas.height);g.lineTo(p[b].x*canvas.width,p[b].y*canvas.height);g.stroke();
+  }
+}
+
+let lastFrame=-1;
+function loop(){
+  if(!running)return;
+  if(video.readyState>=2&&video.currentTime!==lastFrame){
+    lastFrame=video.currentTime;
+    if(canvas.width!==video.videoWidth){canvas.width=video.videoWidth;canvas.height=video.videoHeight}
+    const now=performance.now(),r=model.detectForVideo(video,now),p=r.landmarks[0];
+    skeleton(p);
+    if(p)check[ex](p,r.worldLandmarks[0],now);else{state.last=0;tip('frame')}
+    const single=ex==='balance'&&state.first;
+    if(n>=GOAL&&(ex!=='balance'||single))next();
+  }
+  if(running)requestAnimationFrame(loop);
+}
+
+function quit(){
+  running=false;
+  stream&&stream.getTracks().forEach(x=>x.stop());stream=null;
+  lock&&lock.release().catch(()=>{});lock=null;
+  $('play').hidden=true;$('home').hidden=false;
+}
+
+$('start').onclick=async()=>{
+  queue=['squats','arms','balance'].filter(k=>chosen.has(k));
+  if(!queue.length){$('err').textContent=t('none');return}
+  say(' '); /* unlocks sound on iPhone */
+  $('err').textContent='';$('home').hidden=true;$('play').hidden=false;
+  $('name').textContent=t('loading');$('tip').textContent='';$('count').textContent=0;
+  const run=Symbol();$('start').run=run;
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    if($('start').run!==run){s.getTracks().forEach(x=>x.stop());return}
+    stream=s;video.srcObject=s;await video.play();
+    await load();
+    if($('start').run!==run)return;
+    try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+    running=true;began=Date.now();next();loop();
+  }catch(e){if($('start').run===run){quit();$('err').textContent=t('fail')}}
+};
+$('stop').onclick=()=>{$('start').run=null;window.speechSynthesis&&speechSynthesis.cancel();quit()};
+$('skip').onclick=()=>{if(running){next()}};
+draw();
+</script>
+</body>
+</html>
