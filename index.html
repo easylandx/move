@@ -4,20 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Move</title>
+<meta name="description" content="A few minutes of exercise, standing or at your desk. Your phone camera counts the reps.">
+<meta name="theme-color" content="#1f3fbf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Move">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://easylandx.github.io/move/">
+<meta property="og:title" content="Move: your phone counts for you">
+<meta property="og:description" content="A few minutes of exercise, standing or at your desk. Your phone camera counts the reps.">
+<meta property="og:image" content="https://easylandx.github.io/move/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://easylandx.github.io/move/og.png">
 <style>
-:root{--bg:#0d3b36;--card:#15524b;--ink:#f6fff8;--mute:#b5d6cc;--go:#ffd23f}
+:root{--bg:#1f3fbf;--card:#172f94;--ink:#f7f8ff;--mute:#cdd6ff;--go:#ffd23f;--pink:#ff8fa3;--deep:#111f66}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,-apple-system,system-ui,sans-serif}
 main{max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 32px) 24px calc(env(safe-area-inset-bottom,0px) + 40px)}
-h1{font-size:54px;line-height:1;margin:0 0 8px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+h1{display:flex;align-items:center;gap:8px;font-size:24px;margin:0}
+.logo{width:38px;height:38px}
+#date{color:var(--mute);font-size:14px}
+.hero{display:block;width:150px;margin:12px auto 0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+#err{color:var(--ink);text-align:center;font-weight:700}
+#home>p[data-t=intro]{text-align:center}
+.about{background:var(--card);border-radius:18px;padding:16px;margin-top:28px}
+.about h2{font-size:16px;margin:14px 0 4px;color:var(--go)}.about h2:first-child{margin-top:0}
+.about p{margin:0;color:var(--ink)}
 p{color:var(--mute)}
 button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:0;border-radius:16px;padding:16px;width:100%;margin-top:12px}
-button.main{background:var(--go);color:#0d3b36;font-size:20px}
-.lang{display:flex;gap:8px;justify-content:flex-end}
-.lang button{width:auto;padding:8px 14px;margin:0 0 16px}
-.lang .on,.pick .on{outline:3px solid var(--go)}
+button.main{background:var(--go);color:var(--deep);font-size:20px}
+.lang{display:flex;gap:6px;align-items:center}
+.lang button{display:flex;align-items:center;gap:5px;width:auto;padding:8px 10px;margin:0;font-size:13px;border-radius:12px}
+.lang button svg{width:20px;height:13px}
+.lang a{display:flex}
+.lang .on,.pick .on,.mode .on{outline:3px solid var(--go)}
 .pick button{text-align:left}
-#view{position:relative;border-radius:20px;overflow:hidden;background:#000;margin:12px auto;width:fit-content;max-width:100%}
+.mode{display:flex;gap:8px}
+#view{position:relative;border-radius:20px;overflow:hidden;background:var(--deep);border:3px solid var(--card);margin:12px auto;width:fit-content;max-width:100%}
 video,canvas{display:block;transform:scaleX(-1)}
 video{max-width:100%;max-height:56vh}
 canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -28,14 +61,23 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 </head>
 <body>
 <main>
-<div class="lang"><button data-l="en">English</button><button data-l="es">Español</button></div>
+<header>
+  <div><h1><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 30Q22 82 50 82T80 30" fill="none" stroke="#ffd23f" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="36" r="13" fill="#ff8fa3"/></svg>Move</h1><div id="date"></div></div>
+  <div class="lang"><button data-l="en" aria-label="English"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="7"/></svg>EN</button><button data-l="es" aria-label="Español"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#aa151b" d="M0 0h60v40H0z"/><path fill="#f1bf00" d="M0 10h60v20H0z"/></svg>ES</button><a id="wa" href="#"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.500a9.400 9.400 0 0 0-8 14.300L6.600 25.400l4.800-1.300A9.400 9.400 0 1 0 16 6.500z" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.500 11.300c.5-.3 1.100-.2 1.300.3l1 2.300c.1.4-.6 1-.8 1.400 1 2 2.800 3.500 4.500 4.100l1.300-1.400 2.600 1.200c.2 2-1.500 3-3 2.900-3.500-.4-8-4.800-8.200-8 0-1.400.5-2.200 1.300-2.800z" fill="#fff"/></svg></a></div>
+</header>
 <section id="home">
-  <h1>Move</h1>
+  <svg class="hero" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 30Q22 82 50 82T80 30" fill="none" stroke="#ffd23f" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="36" r="13" fill="#ff8fa3"/></svg>
   <p data-t="intro"></p>
+  <div class="mode"><button data-m="stand" data-t="stand"></button><button data-m="desk" data-t="desk"></button></div>
   <div class="pick"></div>
   <button class="main" id="start" data-t="start"></button>
-  <p data-t="setup"></p>
+  <p id="setup"></p>
   <p id="err" role="alert"></p>
+  <div class="about">
+    <h2 data-t="whyT"></h2><p data-t="why"></p>
+    <h2 data-t="exT"></h2><p data-t="ex"></p>
+    <h2 data-t="safeT"></h2><p><b data-t="safeB"></b> <span data-t="safe"></span></p>
+  </div>
 </section>
 <section id="play" hidden>
   <h2 id="name"></h2>
@@ -49,19 +91,28 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 <script type="module">
 const $=id=>document.getElementById(id),video=document.querySelector('video'),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const T={
-en:{intro:'Your iPhone camera counts your exercises. 8 of each.',start:'Start',setup:'Lean the phone upright, 2 to 3 metres away, in a well lit room. Your whole body must be visible. The video stays on your phone. Stop if anything hurts or you feel dizzy.',skip:'Skip',stop:'Stop',loading:'Loading the body tracker…',frame:'Step back so I can see your whole body',squats:'Squats',arms:'Arm raises',balance:'One-leg balance',sdown:'Go down',sup:'Stand up',aup:'Both hands above your head',adown:'Arms down',lift:'Lift one foot and hold',other:'Now lift the other foot',hold:'Hold it',done:'Done! Well done.',none:'Choose at least one activity.',fail:'Could not start. Allow the camera, check your internet and open this page in Safari over https.',time:'seconds'},
-es:{intro:'La cámara del iPhone cuenta tus ejercicios. 8 de cada uno.',start:'Empezar',setup:'Apoya el móvil en vertical, a 2 o 3 metros, en una habitación con luz. Debe verse todo tu cuerpo. El vídeo no sale de tu móvil. Para si algo te duele o te mareas.',skip:'Saltar',stop:'Parar',loading:'Cargando el detector…',frame:'Aléjate para que vea todo tu cuerpo',squats:'Sentadillas',arms:'Elevación de brazos',balance:'Equilibrio a una pierna',sdown:'Baja',sup:'Sube',aup:'Las dos manos sobre la cabeza',adown:'Baja los brazos',lift:'Levanta un pie y aguanta',other:'Ahora levanta el otro pie',hold:'Aguanta',done:'¡Hecho! Muy bien.',none:'Elige al menos una actividad.',fail:'No se pudo empezar. Permite la cámara, revisa internet y abre la página en Safari con https.',time:'segundos'}};
-let lang=navigator.language.startsWith('es')?'es':'en';
-const t=k=>T[lang][k],GOAL=8,chosen=new Set(['squats','arms','balance']);
+en:{intro:'Your iPhone camera counts your exercises. 8 of each.',start:'Start',setup:'Lean the phone upright, 2 to 3 metres away, in a well lit room. Your whole body must be visible. The video stays on your phone. Rest right away if anything hurts or you feel dizzy.',skip:'Skip',stop:'Finish',loading:'Loading the body tracker…',frame:'Step back so I can see your whole body',squats:'Squats',arms:'Arm raises',balance:'One-leg balance',sdown:'Go down',sup:'Stand up',aup:'Both hands above your head',adown:'Arms down',lift:'Lift one foot and hold',other:'Now lift the other foot',hold:'Hold it',done:'Done! Well done.',none:'Choose at least one activity.',fail:'Could not start. Allow the camera, check your internet and open this page in Safari over https.',time:'seconds',whyT:'Why Move',why:'A few minutes of movement, and your phone does the counting. Pick your exercises, do 8 of each and get on with your day.',exT:'The exercises',ex:'Standing: squats, arm raises and balance. At your desk: five upper-body moves you can do sitting down.',safeT:'Move safely',safeB:'Rest right away if anything hurts or you feel dizzy.',safe:'Go slowly, and make sure your chair is steady and the space around you is clear.',share:'Share on WhatsApp',msg:'Try Move, the exercise app that counts for you 💪',stand:'Standing',desk:'At my desk',deskSetup:'Sit down and lean the phone upright on the desk, about 1 metre away or a bit more. It only needs to see your head, shoulders and arms. Move slowly, and rest right away if anything hurts or you feel dizzy. The video stays on your phone.',deskFrame:'Show me your head, shoulders and arms',back:'Sit a little further back',press:'Shoulder press',sides:'Side arm raises',neck:'Side neck tilts',bend:'Side bends',seated:'Seated arm raises',pdown:'Hands to your shoulders',pup:'Push up',sout:'Arms out to shoulder height',nl:'Ear toward your left shoulder',nr:'Ear toward your right shoulder',bl:'Lean to your left',br:'Lean to your right',mid:'Back to the middle'},
+es:{intro:'La cámara del iPhone cuenta tus ejercicios. 8 de cada uno.',start:'Empezar',setup:'Apoya el móvil en vertical, a 2 o 3 metros, en una habitación con luz. Debe verse todo tu cuerpo. El vídeo no sale de tu móvil. Si algo te duele o te mareas, descansa enseguida.',skip:'Saltar',stop:'Terminar',loading:'Cargando el detector…',frame:'Aléjate para que vea todo tu cuerpo',squats:'Sentadillas',arms:'Elevación de brazos',balance:'Equilibrio a una pierna',sdown:'Baja',sup:'Sube',aup:'Las dos manos sobre la cabeza',adown:'Baja los brazos',lift:'Levanta un pie y aguanta',other:'Ahora levanta el otro pie',hold:'Aguanta',done:'¡Hecho! Muy bien.',none:'Elige al menos una actividad.',fail:'No se pudo empezar. Permite la cámara, revisa internet y abre la página en Safari con https.',time:'segundos',whyT:'Por qué Move',why:'Unos minutos de movimiento, y el móvil cuenta por ti. Elige tus ejercicios, haz 8 de cada uno y sigue con tu día.',exT:'Los ejercicios',ex:'De pie: sentadillas, brazos y equilibrio. En tu mesa: cinco movimientos de tren superior que puedes hacer sentado.',safeT:'Muévete con seguridad',safeB:'Si algo te duele o te mareas, descansa enseguida.',safe:'Ve despacio y comprueba que la silla es firme y que tienes espacio libre alrededor.',share:'Compartir por WhatsApp',msg:'Prueba Move, la app de ejercicio que cuenta por ti 💪',stand:'De pie',desk:'En mi mesa',deskSetup:'Siéntate y apoya el móvil en vertical sobre la mesa, a 1 metro o un poco más. Solo necesita ver tu cabeza, hombros y brazos. Muévete despacio y, si algo te duele o te mareas, descansa enseguida. El vídeo no sale de tu móvil.',deskFrame:'Muéstrame la cabeza, los hombros y los brazos',back:'Siéntate un poco más atrás',press:'Press de hombros',sides:'Elevaciones laterales',neck:'Inclinaciones de cuello',bend:'Inclinaciones laterales',seated:'Elevación de brazos sentado',pdown:'Manos a los hombros',pup:'Empuja hacia arriba',sout:'Brazos a los lados, a la altura de los hombros',nl:'Oreja hacia el hombro izquierdo',nr:'Oreja hacia el hombro derecho',bl:'Inclínate a la izquierda',br:'Inclínate a la derecha',mid:'Vuelve al centro'}};
+let lang='en';
+const t=k=>T[lang][k],GOAL=8,SETS={stand:['squats','arms','balance'],desk:['press','sides','neck','bend','seated']},chosen=new Set([...SETS.stand,...SETS.desk]);
+let mode='stand';
 let model,stream,queue=[],ex,n,state,running=false,began,said,lock;
 
 function draw(){
   document.documentElement.lang=lang;
+  $('date').textContent=new Date().toLocaleDateString(lang==='es'?'es-ES':'en-GB',{weekday:'long',day:'numeric',month:'short'});
+  const phone=/android|iphone|ipad|ipod/i.test(navigator.userAgent),a=$('wa');
+  a.href=(phone?'whatsapp://send?text=':'https://web.whatsapp.com/send?text=')+encodeURIComponent(t('msg')+' '+location.href.split(/[?#]/)[0]);
+  if(!phone){a.target='_blank';a.rel='noopener'}
+  a.setAttribute('aria-label',t('share'));
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
-  document.querySelector('.pick').innerHTML=['squats','arms','balance'].map(k=>`<button data-k="${k}" class="${chosen.has(k)?'on':''}" aria-pressed="${chosen.has(k)}">${chosen.has(k)?'✓ ':''}${t(k)}</button>`).join('');
+  document.querySelectorAll('[data-m]').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.setAttribute('aria-pressed',b.dataset.m===mode)});
+  $('setup').textContent=t(mode==='desk'?'deskSetup':'setup');
+  document.querySelector('.pick').innerHTML=SETS[mode].map(k=>`<button data-k="${k}" class="${chosen.has(k)?'on':''}" aria-pressed="${chosen.has(k)}">${chosen.has(k)?'✓ ':''}${t(k)}</button>`).join('');
 }
-document.querySelector('.lang').onclick=e=>{const l=e.target.dataset.l;if(l){lang=l;draw()}};
+document.querySelector('.lang').onclick=e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){lang=l;draw()}};
+document.querySelector('.mode').onclick=e=>{const m=e.target.dataset.m;if(m){mode=m;$('err').textContent='';draw()}};
 document.querySelector('.pick').onclick=e=>{const k=e.target.dataset.k;if(k){chosen.has(k)?chosen.delete(k):chosen.add(k);draw()}};
 
 function say(text,cut){
@@ -93,7 +144,61 @@ function angle(a,b,c){
 }
 const seen=(p,ids)=>ids.every(i=>p[i].visibility>.5&&p[i].y>0&&p[i].y<1);
 
+/* desk exercises: positions in camera pixels, measured in shoulder widths */
+function upper(p){
+  if(!seen(p,[0,11,12])){tip('deskFrame');return}
+  const q=p.map(a=>({x:a.x*canvas.width,y:a.y*canvas.height,z:0}));
+  const sw=Math.hypot(q[11].x-q[12].x,q[11].y-q[12].y);
+  if(sw>canvas.width*.65){tip('back');return}
+  return{q,sw};
+}
+/* slope of the line from the right point to the left one, in degrees */
+const slope=(q,l,r)=>Math.atan2(q[l].y-q[r].y,q[l].x-q[r].x)*180/Math.PI;
+/* one rep = leave the start position, reach the end position (arm raises count on the way back) */
+function cycle(down,up,downTip,upTip){
+  if(down){if(state.up){state.up=false;count(n+1)}state.ready=true}
+  if(up&&state.ready)state.up=true;
+  tip(state.up?downTip:upTip);
+}
+/* left, middle, right, middle: each side counts once */
+function sideways(deg,far,near,leftTip,rightTip){
+  const want=state.right?-1:1;
+  if(state.out){if(Math.abs(deg)<near){state.out=false;count(n+1);state.right=!state.right}return tip('mid')}
+  if(Math.abs(deg)<near)state.ready=true;
+  if(state.ready&&deg*want>far)state.out=true;
+  tip(state.out?'mid':state.right?rightTip:leftTip);
+}
+
 const check={
+  press(p){
+    const u=upper(p);if(!u)return;const{q,sw}=u;
+    if(p[15].y<0||p[16].y<0)return tip('back');
+    const down=seen(p,[15,16])&&[[11,13,15],[12,14,16]].every(([s,e,w])=>Math.abs(q[w].y-q[s].y)<.65*sw&&angle(q[s],q[e],q[w])<110);
+    const up=seen(p,[15,16])&&[[11,13,15],[12,14,16]].every(([s,e,w])=>q[w].y<q[0].y&&angle(q[s],q[e],q[w])>140);
+    cycle(down,up,'pdown',state.ready?'pup':'pdown');
+  },
+  sides(p){
+    const u=upper(p);if(!u)return;const{q,sw}=u,pairs=[[11,13],[12,14]];
+    const down=pairs.every(([s,e])=>q[e].y-q[s].y>.6*sw);
+    const up=seen(p,[13,14])&&pairs.every(([s,e])=>Math.abs(q[e].y-q[s].y)<.3*sw&&Math.abs(q[e].x-q[s].x)>.5*sw);
+    cycle(down,up,'adown','sout');
+  },
+  neck(p){
+    const u=upper(p);if(!u)return;
+    if(!seen(p,[7,8]))return tip('deskFrame');
+    sideways(slope(u.q,7,8)-slope(u.q,11,12),15,7,'nl','nr');
+  },
+  bend(p){
+    const u=upper(p);if(!u)return;
+    sideways(slope(u.q,11,12),12,5,'bl','br');
+  },
+  seated(p){
+    const u=upper(p);if(!u)return;const{q,sw}=u;
+    if(p[15].y<0||p[16].y<0)return tip('back');
+    const down=q[15].y-q[11].y>.6*sw&&q[16].y-q[12].y>.6*sw;
+    const up=seen(p,[15,16])&&q[15].y<q[0].y&&q[16].y<q[0].y;
+    cycle(down,up,'adown','aup');
+  },
   squats(p,w,now){
     if(!seen(p,[11,12])||!(seen(p,[23,25,27])||seen(p,[24,26,28])))return tip('frame');
     const left=p[25].visibility>=p[26].visibility;
@@ -143,7 +248,7 @@ function loop(){
     if(canvas.width!==video.videoWidth){canvas.width=video.videoWidth;canvas.height=video.videoHeight}
     const now=performance.now(),r=model.detectForVideo(video,now),p=r.landmarks[0];
     skeleton(p);
-    if(p)check[ex](p,r.worldLandmarks[0],now);else{state.last=0;tip('frame')}
+    if(p)check[ex](p,r.worldLandmarks[0],now);else{state.last=0;tip(SETS.desk.includes(ex)?'deskFrame':'frame')}
     const single=ex==='balance'&&state.first;
     if(n>=GOAL&&(ex!=='balance'||single))next();
   }
@@ -154,14 +259,14 @@ function quit(){
   running=false;
   stream&&stream.getTracks().forEach(x=>x.stop());stream=null;
   lock&&lock.release().catch(()=>{});lock=null;
-  $('play').hidden=true;$('home').hidden=false;
+  $('play').hidden=true;$('home').hidden=false;document.querySelector('header').hidden=false;
 }
 
 $('start').onclick=async()=>{
-  queue=['squats','arms','balance'].filter(k=>chosen.has(k));
+  queue=SETS[mode].filter(k=>chosen.has(k));
   if(!queue.length){$('err').textContent=t('none');return}
   say(' '); /* unlocks sound on iPhone */
-  $('err').textContent='';$('home').hidden=true;$('play').hidden=false;
+  $('err').textContent='';$('home').hidden=true;$('play').hidden=false;document.querySelector('header').hidden=true;
   $('name').textContent=t('loading');$('tip').textContent='';$('count').textContent=0;
   const run=Symbol();$('start').run=run;
   try{
@@ -177,6 +282,7 @@ $('start').onclick=async()=>{
 $('stop').onclick=()=>{$('start').run=null;window.speechSynthesis&&speechSynthesis.cancel();quit()};
 $('skip').onclick=()=>{if(running){next()}};
 draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
