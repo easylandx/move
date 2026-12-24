@@ -1,4 +1,4 @@
-const CACHE='move-v8';
+const CACHE='move-v9';
 const SHELL=['/move/','/move/index.html','/move/manifest.webmanifest','/move/icons/favicon.svg','/move/icons/favicon-32.png','/move/icons/icon-192.png','/move/icons/icon-512.png','/move/icons/apple-touch-icon.png'];
 /* body tracker files, saved after the first use */
 const LIBS=['cdn.jsdelivr.net','storage.googleapis.com'];
