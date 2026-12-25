@@ -200,7 +200,22 @@ function say(text,cut){
   if(cut)speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);u.lang=lang==='es'?'es-ES':'en-GB';speechSynthesis.speak(u);
 }
-function tip(k){$('tip').textContent=t(k);if(k!==said&&k!=='hold'){said=k;say(t(k))}}
+let asked=-Infinity; /* last time the desk framing request was spoken */
+let times=0,spokenAt=0; /* how often the current instruction was spoken, and when */
+/* a movement instruction is spoken up to 3 times, 6 seconds apart, until it changes */
+function tip(k){
+  $('tip').textContent=t(k);
+  if(k==='hold')return;
+  const now=performance.now();
+  if(k===said){
+    if(['frame','deskFrame','back'].includes(k)||times>=3||now-spokenAt<6000||window.speechSynthesis?.speaking)return;
+    times++;
+  }else{
+    if(k==='deskFrame'){if(now-asked<20000)return;asked=now}
+    said=k;times=1;
+  }
+  spokenAt=now;say(t(k));
+}
 function count(v){if(v!==n){n=v;$('count').textContent=n;if(n)say(String(n),true)}}
 
 async function load(){
